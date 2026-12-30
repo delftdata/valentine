@@ -184,7 +184,7 @@ class SimilarityFlooding(BaseMatcher):
         for key in prev_map:
             n1 = key.node1
             n2 = key.node2
-            if not n1.name.startswith(NODE_ID_PREFIX):
+            if n1.long_name is None or not n1.name.startswith(NODE_ID_PREFIX):
                 filtered.pop(key, None)
                 continue
 
@@ -193,7 +193,7 @@ class SimilarityFlooding(BaseMatcher):
                 filtered.pop(key, None)
                 continue
 
-            if not n2.name.startswith(NODE_ID_PREFIX):
+            if n2.long_name is None or not n2.name.startswith(NODE_ID_PREFIX):
                 filtered.pop(key, None)
                 continue
 
@@ -207,27 +207,9 @@ class SimilarityFlooding(BaseMatcher):
         output = {}
         sorted_maps = sorted(matches.items(), key=lambda item: -item[1])
         for key, sim in sorted_maps:
-            s_long_name, t_long_name = self.__get_node_name(key)
-            s_t_name, _, s_c_name, _ = s_long_name
-            t_t_name, _, t_c_name, _ = t_long_name
+            # Column IDs retain their own metadata even when label nodes collide.
+            s_t_name, _, s_c_name, _ = key.node1.long_name
+            t_t_name, _, t_c_name, _ = key.node2.long_name
             match = Match(t_t_name, t_c_name, s_t_name, s_c_name, float(sim))
             output.update(match.to_dict)
         return output
-
-    def __get_node_name(self, key):
-        return self.__get_attribute_tuple(key.node1), self.__get_attribute_tuple(key.node2)
-
-    def __get_attribute_tuple(self, node):
-        g1_nodes = self.__graph1.nodes()
-        g1_out_edges = self.__graph1.out_edges
-        g2_out_edges = self.__graph2.out_edges
-        if node in g1_nodes:
-            edges = g1_out_edges(node)
-            get_data = self.__graph1.get_edge_data
-        else:
-            edges = g2_out_edges(node)
-            get_data = self.__graph2.get_edge_data
-        for e in edges:
-            if get_data(e[0], e[1]).get("label") == "name":
-                return e[1].long_name
-        return None
