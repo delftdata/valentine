@@ -172,6 +172,30 @@ class TestGraphNodePropagationAndSF(unittest.TestCase):
             res = sf.get_matches(t_src, t_tgt)
             self.assertIsInstance(res, dict, f"Failed for {formula}")
 
+    def test_column_metadata_survives_structural_label_collision(self):
+        for source_name, source_column, target_name, target_column in (
+            ("S", "Column", "T", "id"),
+            ("S", "id", "T", "Column"),
+            ("Column", "id", "T", "id"),
+            ("S", "id", "Column", "id"),
+        ):
+            with self.subTest(
+                source_name=source_name,
+                source_column=source_column,
+                target_name=target_name,
+                target_column=target_column,
+            ):
+                source = DummyTable(
+                    "SUID", source_name, [DummyColumn(1, source_column, "int", [1])]
+                )
+                target = DummyTable(
+                    "TUID", target_name, [DummyColumn(2, target_column, "int", [1])]
+                )
+                result = sf_sf_mod.SimilarityFlooding().get_matches(source, target)
+                self.assertEqual(
+                    set(result), {(source_name, source_column, target_name, target_column)}
+                )
+
     def test_formula_b_is_iterative(self):
         """Formula B should produce different results across iterations (not static)."""
         t_src = DummyTable(
